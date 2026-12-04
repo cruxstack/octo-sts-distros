@@ -16,6 +16,7 @@ import (
 
 	"github.com/cruxstack/github-app-setup-go/ghappsetup"
 	"github.com/cruxstack/github-app-setup-go/ssmresolver"
+	"github.com/cruxstack/octo-sts-distros/cmd/internal/apigw"
 	"github.com/cruxstack/octo-sts-distros/internal/shared"
 	"github.com/cruxstack/octo-sts-distros/internal/sts"
 )
@@ -116,17 +117,19 @@ func handler(ctx context.Context, req events.APIGatewayV2HTTPRequest) (events.AP
 	log.Infof("request: method=%s path=%s", method, path)
 
 	// Convert API Gateway request to STS request
-	stsReq := shared.Request{
-		Type:        shared.RequestTypeHTTP,
-		Method:      method,
-		Path:        path,
-		Headers:     shared.NormalizeHeaders(req.Headers),
-		QueryParams: req.QueryStringParameters,
-		Body:        []byte(req.Body),
+	var resp shared.Response
+	if body, err := apigw.Body(req); err != nil {
+		resp = sts.ErrorResponse(http.StatusBadRequest, "invalid request body")
+	} else {
+		resp = stsInstance.HandleRequest(ctx, shared.Request{
+			Type:        shared.RequestTypeHTTP,
+			Method:      method,
+			Path:        path,
+			Headers:     shared.NormalizeHeaders(req.Headers),
+			QueryParams: req.QueryStringParameters,
+			Body:        body,
+		})
 	}
-
-	// Handle the request
-	resp := stsInstance.HandleRequest(ctx, stsReq)
 
 	return events.APIGatewayV2HTTPResponse{
 		StatusCode: resp.StatusCode,
@@ -136,5 +139,5 @@ func handler(ctx context.Context, req events.APIGatewayV2HTTPRequest) (events.AP
 }
 
 func main() {
-	lambda.Start(handler)
+	lambda.Start(apigw.Wrap(handler))
 }

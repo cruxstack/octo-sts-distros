@@ -28,6 +28,9 @@ internal/
 ## Features
 
 - **Serverless Deployment** - Runs on AWS Lambda with API Gateway v2 (HTTP API)
+- **REST API Events** - The Lambda functions also accept API Gateway REST API
+  proxy events (payload format 1.0), so they can sit behind a REST API that
+  uses a post-quantum TLS security policy
 - **Cost Optimized** - Uses ARM64 architecture by default for better
   price/performance
 - **SSM Integration** - Environment variables can reference SSM Parameter Store
