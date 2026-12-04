@@ -89,8 +89,8 @@ func initSTSHandler(ctx context.Context) error {
 		return err
 	}
 
-	log.Infof("[config] STS handler configured for domain=%s app=%s policies=%s/%s require_app_pin=%t",
-		appConfig.Domain, stsCfg.AppSlug, stsCfg.OrgPolicyRepo, stsCfg.PolicyDir, stsCfg.RequireAppPin)
+	log.Infof("[config] STS handler configured for domain=%s additional_domains=%v app=%s policies=%s/%s require_app_pin=%t",
+		appConfig.Domain, stsCfg.AdditionalDomains, stsCfg.AppSlug, stsCfg.OrgPolicyRepo, stsCfg.PolicyDir, stsCfg.RequireAppPin)
 	return nil
 }
 

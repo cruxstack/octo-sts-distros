@@ -31,6 +31,9 @@ internal/
 - **REST API Events** - The Lambda functions also accept API Gateway REST API
   proxy events (payload format 1.0), so they can sit behind a REST API that
   uses a post-quantum TLS security policy
+- **Audience Migration** - `STS_ADDITIONAL_DOMAINS` (comma-separated) lists
+  more domains accepted as the token audience alongside `STS_DOMAIN`, so
+  callers keep working while they move to a new hostname
 - **Cost Optimized** - Uses ARM64 architecture by default for better
   price/performance
 - **SSM Integration** - Environment variables can reference SSM Parameter Store
