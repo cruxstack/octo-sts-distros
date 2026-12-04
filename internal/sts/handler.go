@@ -166,8 +166,7 @@ func (s *STS) handleExchange(ctx context.Context, req shared.Request) shared.Res
 		return ErrorResponse(http.StatusForbidden, "trust policy is not pinned to this app")
 	}
 
-	_, err = trustPolicy.CheckToken(tok, s.domain)
-	if err != nil {
+	if err := s.checkToken(&trustPolicy.TrustPolicy, tok); err != nil {
 		log.Warnf("token does not match trust policy: %v", err)
 		return ErrorResponse(http.StatusForbidden, "token does not match trust policy")
 	}
@@ -278,6 +277,22 @@ func (s *STS) checkAppPin(tp *octosts.TrustPolicy) error {
 		return errors.New("policy does not set app or app_pattern")
 	}
 	return nil
+}
+
+// checkToken checks tok against the trust policy. A policy without audience
+// or audience_pattern falls back to the domain, so any of this instance's
+// domains is accepted there.
+func (s *STS) checkToken(tp *octosts.TrustPolicy, tok *oidc.IDToken) error {
+	_, err := tp.CheckToken(tok, s.domain)
+	if err == nil || tp.Audience != "" || tp.AudiencePattern != "" {
+		return err
+	}
+	for _, d := range s.additionalDomains {
+		if _, derr := tp.CheckToken(tok, d); derr == nil {
+			return nil
+		}
+	}
+	return err
 }
 
 // trustPolicy interface for polymorphic trust policy handling

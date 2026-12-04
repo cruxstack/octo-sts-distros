@@ -5,6 +5,7 @@ package sts
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/bradleyfalzon/ghinstallation/v2"
@@ -20,6 +21,10 @@ type Config struct {
 	// Domain is the expected audience for OIDC tokens when no audience
 	// is specified in the trust policy (e.g., "sts.octo-sts.dev").
 	Domain string
+
+	// AdditionalDomains are also accepted as that audience, such as a
+	// previous hostname while callers move to Domain.
+	AdditionalDomains []string
 
 	// BasePath is stripped from incoming request paths before routing.
 	// For example, if BasePath is "/sts", then a request to "/sts/exchange"
@@ -50,15 +55,16 @@ type Config struct {
 // It provides a unified interface that works with both standard HTTP servers
 // and AWS API Gateway v2 with Lambda.
 type STS struct {
-	transport      *ghinstallation.AppsTransport
-	domain         string
-	basePath       string
-	orgPolicyRepo  string
-	policyDir      string
-	allowedIssuers []string
-	appID          int64
-	appSlug        string
-	requireAppPin  bool
+	transport         *ghinstallation.AppsTransport
+	domain            string
+	additionalDomains []string
+	basePath          string
+	orgPolicyRepo     string
+	policyDir         string
+	allowedIssuers    []string
+	appID             int64
+	appSlug           string
+	requireAppPin     bool
 }
 
 // New creates a new STS instance with the given GitHub App transport and configuration.
@@ -91,15 +97,23 @@ func New(transport *ghinstallation.AppsTransport, cfg Config) (*STS, error) {
 		policyDir = octosts.DefaultPolicyDir
 	}
 
+	var additionalDomains []string
+	for _, d := range cfg.AdditionalDomains {
+		if d != "" && d != cfg.Domain && !slices.Contains(additionalDomains, d) {
+			additionalDomains = append(additionalDomains, d)
+		}
+	}
+
 	return &STS{
-		transport:      transport,
-		domain:         cfg.Domain,
-		basePath:       basePath,
-		orgPolicyRepo:  orgPolicyRepo,
-		policyDir:      policyDir,
-		allowedIssuers: cfg.AllowedIssuers,
-		appID:          cfg.AppID,
-		appSlug:        cfg.AppSlug,
-		requireAppPin:  cfg.RequireAppPin,
+		transport:         transport,
+		domain:            cfg.Domain,
+		additionalDomains: additionalDomains,
+		basePath:          basePath,
+		orgPolicyRepo:     orgPolicyRepo,
+		policyDir:         policyDir,
+		allowedIssuers:    cfg.AllowedIssuers,
+		appID:             cfg.AppID,
+		appSlug:           cfg.AppSlug,
+		requireAppPin:     cfg.RequireAppPin,
 	}, nil
 }

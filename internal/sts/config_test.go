@@ -30,6 +30,13 @@ const testIssuer = "https://token.actions.githubusercontent.com"
 
 func newTestToken(t *testing.T) string {
 	t.Helper()
+	return newTestTokens(t, "octosts")[0]
+}
+
+// newTestTokens signs one token per audience with a single key, since the
+// test issuer trusts only the most recently registered key.
+func newTestTokens(t *testing.T, audiences ...string) []string {
+	t.Helper()
 
 	pk, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -39,19 +46,23 @@ func newTestToken(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("jose.NewSigner() = %v", err)
 	}
-	token, err := josejwt.Signed(signer).Claims(josejwt.Claims{
-		Subject:  "foo",
-		Issuer:   testIssuer,
-		Audience: josejwt.Audience{"octosts"},
-		Expiry:   josejwt.NewNumericDate(time.Now().Add(10 * time.Minute)),
-	}).Serialize()
-	if err != nil {
-		t.Fatalf("CompactSerialize failed: %v", err)
+	tokens := make([]string, 0, len(audiences))
+	for _, aud := range audiences {
+		token, err := josejwt.Signed(signer).Claims(josejwt.Claims{
+			Subject:  "foo",
+			Issuer:   testIssuer,
+			Audience: josejwt.Audience{aud},
+			Expiry:   josejwt.NewNumericDate(time.Now().Add(10 * time.Minute)),
+		}).Serialize()
+		if err != nil {
+			t.Fatalf("CompactSerialize failed: %v", err)
+		}
+		tokens = append(tokens, token)
 	}
 	provider.AddTestKeySetVerifier(t, testIssuer, &oidc.StaticKeySet{
 		PublicKeys: []crypto.PublicKey{pk.Public()},
 	})
-	return token
+	return tokens
 }
 
 func doExchange(t *testing.T, s *STS, token string, req ExchangeRequest) shared.Response {
@@ -214,6 +225,58 @@ func TestExchangeRejectsBeforePolicyLookup(t *testing.T) {
 	}
 }
 
+func TestExchangeAdditionalDomains(t *testing.T) {
+	atr := newGitHubClient(t, newFakeGitHub())
+	tokens := newTestTokens(t, "sts.example.com", "old.example.com", "other.example.com", "octosts")
+	current, old, other, policyAud := tokens[0], tokens[1], tokens[2], tokens[3]
+
+	for _, tc := range []struct {
+		name       string
+		additional []string
+		token      string
+		identity   string
+		wantStatus int
+	}{
+		{name: "domain audience", token: current, identity: "domain", wantStatus: http.StatusOK},
+		{name: "old audience without additional domains", token: old, identity: "domain", wantStatus: http.StatusForbidden},
+		{name: "old audience with additional domains", additional: []string{"old.example.com"}, token: old, identity: "domain", wantStatus: http.StatusOK},
+		{name: "domain audience with additional domains", additional: []string{"old.example.com"}, token: current, identity: "domain", wantStatus: http.StatusOK},
+		{name: "unlisted audience", additional: []string{"old.example.com"}, token: other, identity: "domain", wantStatus: http.StatusForbidden},
+		{name: "policy audience is not widened", additional: []string{"old.example.com"}, token: old, identity: "unpinned", wantStatus: http.StatusForbidden},
+		{name: "policy audience still matches", additional: []string{"old.example.com"}, token: policyAud, identity: "unpinned", wantStatus: http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, err := New(atr, Config{
+				Domain:            "sts.example.com",
+				AdditionalDomains: tc.additional,
+				OrgPolicyRepo:     "policy-repo",
+				PolicyDir:         "policies",
+			})
+			if err != nil {
+				t.Fatalf("New() = %v", err)
+			}
+			resp := doExchange(t, s, tc.token, ExchangeRequest{Identity: tc.identity, Scope: "org"})
+			if resp.StatusCode != tc.wantStatus {
+				t.Errorf("status = %d, want %d, body = %s", resp.StatusCode, tc.wantStatus, string(resp.Body))
+			}
+		})
+	}
+}
+
+func TestNewAdditionalDomains(t *testing.T) {
+	atr := newGitHubClient(t, newFakeGitHub())
+	s, err := New(atr, Config{
+		Domain:            "sts.example.com",
+		AdditionalDomains: []string{"", "old.example.com", "sts.example.com", "old.example.com", "api.example.com"},
+	})
+	if err != nil {
+		t.Fatalf("New() = %v", err)
+	}
+	if diff := cmp.Diff([]string{"old.example.com", "api.example.com"}, s.additionalDomains); diff != "" {
+		t.Error(diff)
+	}
+}
+
 func TestCheckAppPin(t *testing.T) {
 	s := &STS{appID: 1234, appSlug: "release-bot-prod"}
 	strict := &STS{appID: 1234, appSlug: "release-bot-prod", requireAppPin: true}
@@ -248,21 +311,32 @@ func TestConfigFromEnv(t *testing.T) {
 	app := &envConfig.EnvConfigApp{Domain: "octosts", OrgPolicyRepo: "policy-repo", PolicyDir: "policies"}
 
 	t.Setenv(EnvRequireAppPin, "true")
+	t.Setenv(EnvAdditionalDomains, " old.example.com, ,abc123.execute-api.us-east-1.amazonaws.com ")
 	got, err := ConfigFromEnv(slogtest.Context(t), atr, 1234, base, app)
 	if err != nil {
 		t.Fatalf("ConfigFromEnv() = %v", err)
 	}
 	want := Config{
-		Domain:         "octosts",
-		OrgPolicyRepo:  "policy-repo",
-		PolicyDir:      "policies",
-		AllowedIssuers: []string{testIssuer},
-		AppID:          1234,
-		AppSlug:        "octo-sts-test",
-		RequireAppPin:  true,
+		Domain:            "octosts",
+		AdditionalDomains: []string{"old.example.com", "abc123.execute-api.us-east-1.amazonaws.com"},
+		OrgPolicyRepo:     "policy-repo",
+		PolicyDir:         "policies",
+		AllowedIssuers:    []string{testIssuer},
+		AppID:             1234,
+		AppSlug:           "octo-sts-test",
+		RequireAppPin:     true,
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Error(diff)
+	}
+
+	t.Setenv(EnvAdditionalDomains, "")
+	got, err = ConfigFromEnv(slogtest.Context(t), atr, 1234, base, app)
+	if err != nil {
+		t.Fatalf("ConfigFromEnv() = %v", err)
+	}
+	if got.AdditionalDomains != nil {
+		t.Errorf("AdditionalDomains = %q, want none", got.AdditionalDomains)
 	}
 
 	t.Setenv(EnvRequireAppPin, "yes please")
