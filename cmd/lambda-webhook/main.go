@@ -15,6 +15,7 @@ import (
 
 	"github.com/cruxstack/github-app-setup-go/ghappsetup"
 	"github.com/cruxstack/github-app-setup-go/ssmresolver"
+	"github.com/cruxstack/octo-sts-distros/cmd/internal/apigw"
 	"github.com/cruxstack/octo-sts-distros/internal/app"
 	"github.com/cruxstack/octo-sts-distros/internal/configstore"
 	"github.com/cruxstack/octo-sts-distros/internal/installer"
@@ -191,12 +192,17 @@ func handler(ctx context.Context, req events.APIGatewayV2HTTPRequest) (events.AP
 
 // handleWebhook processes webhook requests through the app handler.
 func handleWebhook(ctx context.Context, req events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
+	body, err := apigw.Body(req)
+	if err != nil {
+		return badRequestResponse("invalid request body"), nil
+	}
+
 	appReq := shared.Request{
 		Type:    shared.RequestTypeHTTP,
 		Method:  req.RequestContext.HTTP.Method,
 		Path:    req.RawPath,
 		Headers: shared.NormalizeHeaders(req.Headers),
-		Body:    []byte(req.Body),
+		Body:    body,
 	}
 
 	resp := appInstance.HandleRequest(ctx, appReq)
@@ -240,6 +246,14 @@ func notFoundResponse() events.APIGatewayV2HTTPResponse {
 	}
 }
 
+func badRequestResponse(message string) events.APIGatewayV2HTTPResponse {
+	return events.APIGatewayV2HTTPResponse{
+		StatusCode: http.StatusBadRequest,
+		Headers:    map[string]string{"Content-Type": "application/json"},
+		Body:       `{"error":"bad_request","message":"` + message + `"}`,
+	}
+}
+
 func serviceUnavailableResponse(message string) events.APIGatewayV2HTTPResponse {
 	return events.APIGatewayV2HTTPResponse{
 		StatusCode: http.StatusServiceUnavailable,
@@ -252,5 +266,5 @@ func serviceUnavailableResponse(message string) events.APIGatewayV2HTTPResponse 
 }
 
 func main() {
-	lambda.Start(handler)
+	lambda.Start(apigw.Wrap(handler))
 }

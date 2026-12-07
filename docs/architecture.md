@@ -468,6 +468,7 @@ Each token exchange emits a CloudEvent of type `dev.octo-sts.exchange`:
 | `APP_SECRET_CERTIFICATE_FILE`        | One of three | Path to PEM key file     |
 | `GITHUB_APP_PRIVATE_KEY`             | One of three | PEM key as env var       |
 | `STS_DOMAIN`                         | Yes (app)    | Domain for audience      |
+| `STS_ADDITIONAL_DOMAINS`             | No           | Comma-separated domains also accepted as audience |
 | `GITHUB_WEBHOOK_SECRET`              | Yes (webhook)| Webhook signature secret |
 | `GITHUB_WEBHOOK_ORGANIZATION_FILTER` | No           | Comma-separated orgs     |
 | `METRICS`                            | No           | Enable metrics (default) |
