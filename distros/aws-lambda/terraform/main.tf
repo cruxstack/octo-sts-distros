@@ -69,7 +69,7 @@ resource "random_password" "webhook_secret" {
 # ================================================================ artifacts ===
 
 module "lambda_artifact_sts" {
-  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.4.0"
+  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.4.2"
   count  = local.enabled ? 1 : 0
 
   attributes             = ["lambda", "sts"]
@@ -88,7 +88,7 @@ module "lambda_artifact_sts" {
 }
 
 module "lambda_artifact_webhook" {
-  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.4.0"
+  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.4.2"
   count  = local.enabled ? 1 : 0
 
   attributes             = ["lambda", "webhook"]
