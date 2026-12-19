@@ -1,16 +1,71 @@
 version: 2
+
+# One weekly PR per repo for all version updates; Dependabot refreshes it while
+# it stays open. Security fixes skip the cooldown and are grouped as well.
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+
 updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "daily"
+  - package-ecosystem: github-actions
+    directory: /
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    cooldown:
+      default-days: 5
+    groups:
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
-  - package-ecosystem: "gomod"
-    directory: "/cmd"
-    schedule:
-      interval: "daily"
+  - package-ecosystem: gomod
+    directories:
+      - /cmd
+      - /internal
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    cooldown:
+      default-days: 5
+    groups:
+      gomod-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
-  - package-ecosystem: "gomod"
-    directory: "/internal"
-    schedule:
-      interval: "daily"
+  - package-ecosystem: terraform
+    directory: /distros/aws-lambda/terraform
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    cooldown:
+      default-days: 5
+    groups:
+      terraform-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories:
+      - /distros/aws-lambda/terraform/assets/lambda-functions
+      - /distros/docker
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    cooldown:
+      default-days: 5
+    groups:
+      docker-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: docker-compose
+    directory: /distros/docker
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    cooldown:
+      default-days: 5
+    groups:
+      docker-compose-security:
+        applies-to: security-updates
+        patterns: ["*"]
