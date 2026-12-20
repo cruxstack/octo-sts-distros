@@ -36,8 +36,8 @@ exchanges.
 | Env Variable                     | Description                   |
 |----------------------------------|-------------------------------|
 | `PORT`                           | Server listening port         |
-| `GITHUB_APP_ID`                  | GitHub App identifier         |
-| `KMS_KEY`                        | GCP KMS key path (optional)   |
+| `GITHUB_APP_IDS`                 | GitHub App identifier         |
+| `KMS_KEYS`                       | GCP KMS key path (optional)   |
 | `APP_SECRET_CERTIFICATE_FILE`    | PEM key file path (optional)  |
 | `GITHUB_APP_PRIVATE_KEY`         | PEM key as env var (optional) |
 | `STS_DOMAIN`                     | Service domain for validation |
@@ -69,8 +69,8 @@ requests and pushes.
 | Env Variable                         | Description               |
 |--------------------------------------|---------------------------|
 | `PORT`                               | Server listening port     |
-| `GITHUB_APP_ID`                      | GitHub App identifier     |
-| `KMS_KEY`                            | GCP KMS key (optional)    |
+| `GITHUB_APP_IDS`                     | GitHub App identifier     |
+| `KMS_KEYS`                           | GCP KMS key (optional)    |
 | `GITHUB_WEBHOOK_SECRET`              | Webhook signature secret  |
 | `GITHUB_WEBHOOK_ORGANIZATION_FILTER` | Comma-separated org list  |
 | `METRICS`                            | Enable metrics/tracing    |
@@ -231,7 +231,7 @@ Token revocation utility.
 **Supported Authentication Methods**:
 1. **Environment Variable**: PEM key in `GITHUB_APP_PRIVATE_KEY`
 2. **File**: PEM key file at `APP_SECRET_CERTIFICATE_FILE`
-3. **GCP KMS**: Signing via Cloud KMS using `KMS_KEY`
+3. **GCP KMS**: Signing via Cloud KMS using `KMS_KEYS`
 
 **Key Functions**:
 ```go
@@ -404,7 +404,7 @@ func WebhookConfig() (*EnvConfigWebhook, error)
 ```
 
 **Validation**:
-- Only one of `KMS_KEY`, `APP_SECRET_CERTIFICATE_FILE`, or
+- Only one of `KMS_KEYS`, `APP_SECRET_CERTIFICATE_FILE`, or
   `GITHUB_APP_PRIVATE_KEY` may be set
 
 ---

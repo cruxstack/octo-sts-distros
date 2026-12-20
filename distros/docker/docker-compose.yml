@@ -33,12 +33,12 @@ services:
     environment:
       - LOG_FORMAT=text
       - PORT=8080
-      - GITHUB_APP_ID=${GITHUB_APP_ID}
+      - GITHUB_APP_IDS=${GITHUB_APP_ID}
       - STS_DOMAIN=${STS_DOMAIN}
       - METRICS=${METRICS:-false}
       - GITHUB_APP_PRIVATE_KEY=${GITHUB_APP_PRIVATE_KEY:-}
       - APP_SECRET_CERTIFICATE_FILE=${APP_SECRET_CERTIFICATE_FILE:-}
-      - KMS_KEY=${KMS_KEY:-}
+      - KMS_KEYS=${KMS_KEYS:-}
       - EVENT_INGRESS_URI=${EVENT_INGRESS_URI:-}
       # Storage configuration for hot-reload support (reads credentials from shared .env file)
       - STORAGE_MODE=${STORAGE_MODE:-envfile}
@@ -67,13 +67,13 @@ services:
     environment:
       - LOG_FORMAT=text
       - PORT=8080
-      - GITHUB_APP_ID=${GITHUB_APP_ID}
+      - GITHUB_APP_IDS=${GITHUB_APP_ID}
       - GITHUB_WEBHOOK_SECRET=${GITHUB_WEBHOOK_SECRET}
       - GITHUB_WEBHOOK_ORGANIZATION_FILTER=${GITHUB_WEBHOOK_ORGANIZATION_FILTER:-}
       - METRICS=${METRICS:-false}
       - GITHUB_APP_PRIVATE_KEY=${GITHUB_APP_PRIVATE_KEY:-}
       - APP_SECRET_CERTIFICATE_FILE=${APP_SECRET_CERTIFICATE_FILE:-}
-      - KMS_KEY=${KMS_KEY:-}
+      - KMS_KEYS=${KMS_KEYS:-}
       # Installer configuration (enabled via GITHUB_APP_INSTALLER_ENABLED=true)
       - GITHUB_APP_INSTALLER_ENABLED=${GITHUB_APP_INSTALLER_ENABLED:-false}
       - STORAGE_MODE=${STORAGE_MODE:-envfile}

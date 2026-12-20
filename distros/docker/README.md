@@ -106,10 +106,11 @@ Your Octo-STS instance is now running at your ngrok URL.
 
 | Path             | Description                     |
 |------------------|---------------------------------|
-| `/`              | STS token exchange endpoint     |
+| `/sts/exchange`  | STS token exchange endpoint     |
 | `/webhook`       | GitHub webhook receiver         |
 | `/setup`         | Installer UI (when enabled)     |
 | `/setup/callback`| OAuth callback (when enabled)   |
+| `/`              | Installer redirect (if enabled) |
 | `/healthz`       | Health check                    |
 
 ## Next Steps

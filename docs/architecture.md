@@ -293,14 +293,14 @@ APP_SECRET_CERTIFICATE_FILE=/path/to/github-app-private-key.pem
 - File permissions must restrict access (e.g., `chmod 600`)
 - Key must be provisioned to the filesystem before service startup
 
-#### 3. Cloud KMS (`KMS_KEY`)
+#### 3. Cloud KMS (`KMS_KEYS`)
 
 The GitHub App's private key is stored in a cloud Key Management Service.
 Signing operations are performed remotely by the KMS; the private key material
 never leaves the KMS boundary.
 
 ```
-KMS_KEY=projects/my-project/locations/global/keyRings/my-ring/cryptoKeys/my-key/cryptoKeyVersions/1
+KMS_KEYS=projects/my-project/locations/global/keyRings/my-ring/cryptoKeys/my-key/cryptoKeyVersions/1
 ```
 
 **Use cases**:
@@ -463,8 +463,8 @@ Each token exchange emits a CloudEvent of type `dev.octo-sts.exchange`:
 | Variable                             | Required     | Description              |
 |--------------------------------------|--------------|--------------------------|
 | `PORT`                               | Yes          | HTTP server port         |
-| `GITHUB_APP_ID`                      | Yes          | GitHub App ID            |
-| `KMS_KEY`                            | One of three | GCP KMS key reference    |
+| `GITHUB_APP_IDS`                     | Yes          | GitHub App ID            |
+| `KMS_KEYS`                           | One of three | GCP KMS key reference    |
 | `APP_SECRET_CERTIFICATE_FILE`        | One of three | Path to PEM key file     |
 | `GITHUB_APP_PRIVATE_KEY`             | One of three | PEM key as env var       |
 | `STS_DOMAIN`                         | Yes (app)    | Domain for audience      |
