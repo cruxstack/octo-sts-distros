@@ -33,9 +33,13 @@ locals {
 
   ssm_arn_prefix = "arn:${local.aws_partition}:ssm:${local.aws_region_name}:${local.aws_account_id}:parameter${var.installer_config.ssm_parameter_prefix}"
 
+  github_app_id = var.installer_config.enabled ? "${local.ssm_arn_prefix}GITHUB_APP_ID" : var.github_app_config.app_id
+
+  # octo-sts/app v0.6.0+ reads GITHUB_APP_IDS; older distro versions read GITHUB_APP_ID.
   lambda_env_common = {
     LOG_LEVEL              = var.lambda_config.log_level
-    GITHUB_APP_ID          = var.installer_config.enabled ? "${local.ssm_arn_prefix}GITHUB_APP_ID" : var.github_app_config.app_id
+    GITHUB_APP_ID          = local.github_app_id
+    GITHUB_APP_IDS         = local.github_app_id
     GITHUB_APP_PRIVATE_KEY = var.installer_config.enabled ? "${local.ssm_arn_prefix}GITHUB_APP_PRIVATE_KEY" : var.github_app_config.private_key
   }
 
@@ -68,6 +72,15 @@ resource "random_password" "webhook_secret" {
 
 # ================================================================ artifacts ===
 
+# a change to these build args rebuilds the artifacts
+locals {
+  lambda_build_args = {
+    DISTRO_VERSION = var.distro_version
+    DISTRO_REPO    = var.distro_repo
+    TARGET_GOARCH  = var.lambda_config.architecture == "x86_64" ? "amd64" : "arm64"
+  }
+}
+
 module "lambda_artifact_sts" {
   source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.4.2"
   count  = local.enabled ? 1 : 0
@@ -79,10 +92,7 @@ module "lambda_artifact_sts" {
   docker_build_target    = "package-sts"
   force_rebuild_id       = var.force_rebuild_id
 
-  docker_build_args = {
-    DISTRO_VERSION = var.distro_version
-    DISTRO_REPO    = var.distro_repo
-  }
+  docker_build_args = local.lambda_build_args
 
   context = module.this.context
 }
@@ -98,10 +108,7 @@ module "lambda_artifact_webhook" {
   docker_build_target    = "package-webhook"
   force_rebuild_id       = var.force_rebuild_id
 
-  docker_build_args = {
-    DISTRO_VERSION = var.distro_version
-    DISTRO_REPO    = var.distro_repo
-  }
+  docker_build_args = local.lambda_build_args
 
   context = module.this.context
 }

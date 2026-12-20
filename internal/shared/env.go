@@ -64,11 +64,25 @@ func LoadEnvFile(path string) error {
 	return scanner.Err()
 }
 
+// singularEnvNames maps names octo-sts/app read before v0.6.0 (the installer
+// still writes GITHUB_APP_ID) to the names it reads now.
+var singularEnvNames = map[string]string{
+	"GITHUB_APP_ID": "GITHUB_APP_IDS",
+	"KMS_KEY":       "KMS_KEYS",
+}
+
 // SetupEnvMapping maps GITHUB_APP_PRIVATE_KEY to APP_SECRET_CERTIFICATE_ENV_VAR and handles escaped newlines.
+// It also copies GITHUB_APP_ID and KMS_KEY to GITHUB_APP_IDS and KMS_KEYS when those are unset.
 func SetupEnvMapping() {
 	// First, try to load from .env file if STORAGE_DIR is set (for hot-reload support)
 	if storageDir := os.Getenv("STORAGE_DIR"); storageDir != "" {
 		_ = LoadEnvFile(storageDir) // Ignore errors, file may not exist yet
+	}
+
+	for singular, plural := range singularEnvNames {
+		if v := os.Getenv(singular); v != "" && os.Getenv(plural) == "" {
+			os.Setenv(plural, v)
+		}
 	}
 
 	// If GITHUB_APP_PRIVATE_KEY is set, copy it to APP_SECRET_CERTIFICATE_ENV_VAR

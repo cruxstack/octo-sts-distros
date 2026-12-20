@@ -94,7 +94,7 @@ web UI.
 
 ```hcl
 module "octo_sts" {
-  source = "github.com/cruxstack/octo-sts-distros//distros/aws-lambda/terraform?ref=v1.0.0"
+  source = "github.com/cruxstack/octo-sts-distros//distros/aws-lambda/terraform?ref=v0.x.x"
 
   name = "octo-sts"
 
@@ -136,7 +136,7 @@ If you already have a GitHub App configured:
 
 ```hcl
 module "octo_sts" {
-  source = "github.com/cruxstack/octo-sts-distros//distros/aws-lambda/terraform?ref=v1.0.0"
+  source = "github.com/cruxstack/octo-sts-distros//distros/aws-lambda/terraform?ref=v0.x.x"
 
   name = "octo-sts"
 
@@ -158,7 +158,7 @@ Store secrets in SSM Parameter Store and reference them by ARN:
 
 ```hcl
 module "octo_sts" {
-  source = "github.com/cruxstack/octo-sts-distros//distros/aws-lambda/terraform?ref=v1.0.0"
+  source = "github.com/cruxstack/octo-sts-distros//distros/aws-lambda/terraform?ref=v0.x.x"
 
   name = "octo-sts"
 
@@ -371,7 +371,7 @@ process:
 
 1. Clones the Octo-STS distros repository
 2. Fetches the `octo-sts/app` dependency via Go modules
-3. Builds the Lambda wrapper binaries for ARM64
+3. Builds the Lambda wrapper binaries for `lambda_config.architecture`
 4. Packages them as ZIP files for Lambda deployment
 
 To force a rebuild, change the `force_rebuild_id` variable.
