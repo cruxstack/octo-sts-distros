@@ -1,5 +1,5 @@
 // Copyright 2025 CruxStack
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 // Package shared provides common types and utilities shared across internal packages.
 package shared

@@ -1,5 +1,5 @@
 // Copyright 2026 CruxStack
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 // Package apigw lets a Lambda handler written for API Gateway HTTP API events
 // (payload format 2.0) also serve REST API proxy events (payload format 1.0).
