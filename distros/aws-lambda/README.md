@@ -378,4 +378,4 @@ To force a rebuild, change the `force_rebuild_id` variable.
 
 ## License
 
-MIT Licensed. See [LICENSE](../../LICENSE) for full details.
+Apache-2.0. See [LICENSE](../../LICENSE).
